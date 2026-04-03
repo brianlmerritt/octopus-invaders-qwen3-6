@@ -235,7 +235,7 @@ var Enemies = (function() {
     function spawnEnemy(type, x, y) {
         var template = CONFIG.ENEMIES[type];
         var size = getSizeForType(type);
-        var health = type === 'boss' ? CONFIG.ENEMIES.boss.health + level * 5 : template.health;
+        var health = type === 'boss' ? CONFIG.ENEMIES.boss.health + level * 25 : template.health;
         var e = getEnemy();
         e.type = type;
         e.x = x || (50 + Math.random() * (window.innerWidth - 100));
@@ -317,18 +317,38 @@ var Enemies = (function() {
 
             // Movement
             if (e.type === 'boss') {
-                if (e.y < 80) e.y += e.speed * (dt * 60);
+                // Intro drop
+                if (e.y < 80) {
+                    e.y += e.speed * (dt * 60);
+                } else {
+                    // Track the player horizontally
+                    var dx = playerX - e.x;
+                    e.x += Math.sign(dx) * e.speed * 1.5 * (dt * 60);
+                    // Keep the boss strictly on screen
+                    e.x = Math.max(e.size / 2, Math.min(window.innerWidth - e.size / 2, e.x));
+                }
+
                 e.tentacleAngle += 0.03 * (dt * 60);
                 e.attackTimer += dt * 60;
+                
+                // Fire rate increases in phase 2
+                var fireRate = e.phase === 1 ? 40 : 25;
+
                 // Boss shoots ink blobs
-                if (e.attackTimer > 40) {
+                if (e.attackTimer > fireRate) {
                     e.attackTimer = 0;
                     spawnBossInk(e.x, e.y + e.size / 2, playerX, playerY);
+
+                    // Spread shots in phase 2
+                    if (e.phase === 2) {
+                        spawnBossInk(e.x - 30, e.y + e.size / 2, playerX - 100, playerY);
+                        spawnBossInk(e.x + 30, e.y + e.size / 2, playerX + 100, playerY);
+                    }
                 }
                 // Boss health phases
                 if (e.health < e.maxHealth * 0.5 && e.phase === 1) {
                     e.phase = 2;
-                    e.speed += 0.2;
+                    e.speed += 0.4;
                 }
             } else {
                 // Sine wave motion

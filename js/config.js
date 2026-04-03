@@ -73,7 +73,7 @@ CONFIG.ENEMIES = {
     small: { health: 1,  speed: 1.5, score: 100, color: '#FF6B9D' },
     medium: { health: 3, speed: 1.0, score: 250, color: '#00D4FF' },
     baby: { health: 1,  speed: 2.5, score: 50,  color: '#00FFFF' },
-    boss: { health: 50,  speed: 0.3, score: 2000, color: '#A855F7' }
+    boss: { health: 250,  speed: 0.5, score: 3500, color: '#A855F7' } // Bumped health significantly
 };
 
 // === GAMEPLAY ===
