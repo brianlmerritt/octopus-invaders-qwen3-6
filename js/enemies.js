@@ -79,6 +79,59 @@ var Enemies = (function() {
         [1,0,0,0,0,1,0,0,1,0,0,0,0,1]
     ];
 
+    // Pre-rendered offscreen canvases for performance
+    var renderCache = {};
+
+    function getCachedCanvas(type, flash, animFrame) {
+        var key = type + '_' + (flash ? 'flash' : 'normal') + '_' + animFrame;
+        if (renderCache[key]) return renderCache[key];
+
+        var size = getSizeForType(type);
+        var baseGrid = getGridForType(type);
+        var grid = baseGrid;
+        
+        // Apply animation frame
+        if (animFrame === 1) {
+            grid = animateGrid(baseGrid, 15); // force frame 15 to get shifted tentacles
+        }
+
+        var color = CONFIG.ENEMIES[type].color;
+        var highlight = '#FFFFFF';
+
+        var canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        var context = canvas.getContext('2d');
+        context.imageSmoothingEnabled = false;
+
+        var rows = grid.length;
+        var cols = grid[0].length;
+        var cellW = size / cols;
+        var cellH = size / rows;
+        for (var r = 0; r < rows; r++) {
+            for (var c = 0; c < cols; c++) {
+                if (grid[r][c] > 0) {
+                    if (flash) {
+                        context.fillStyle = '#FFFFFF';
+                    } else if (grid[r][c] === 2) {
+                        context.fillStyle = highlight;
+                    } else {
+                        context.fillStyle = color;
+                    }
+                    context.fillRect(
+                        Math.floor(c * cellW),
+                        Math.floor(r * cellH),
+                        Math.ceil(cellW),
+                        Math.ceil(cellH)
+                    );
+                }
+            }
+        }
+        
+        renderCache[key] = canvas;
+        return canvas;
+    }
+
     // Animate tentacles: toggle last rows
     function animateGrid(grid, frame) {
         var rows = grid.length;
@@ -366,18 +419,11 @@ var Enemies = (function() {
     function drawEnemies(ctx) {
         for (var i = 0; i < enemies.length; i++) {
             var e = enemies[i];
-            var grid = getGridForType(e.type);
-            if (frameCount % 60 < 30) {
-                grid = animateGrid(grid, frameCount);
-            }
-            drawPixelGrid(ctx, grid,
-                e.x - e.size / 2,
-                e.y - e.size / 2,
-                e.size,
-                e.color,
-                '#FFFFFF',
-                e.hitFlash > 0
-            );
+            var animFrame = (frameCount % 60 < 30) ? 0 : 1;
+            var isFlash = e.hitFlash > 0;
+            
+            var sprite = getCachedCanvas(e.type, isFlash, animFrame);
+            ctx.drawImage(sprite, e.x - e.size / 2, e.y - e.size / 2);
         }
 
         // Enemy bullets

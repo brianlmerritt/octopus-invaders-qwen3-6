@@ -46,6 +46,43 @@ var Player = (function() {
         [0,0,0,1,0,1,0,0,0]
     ];
 
+    // Offscreen render cache
+    var renderCache = {};
+
+    function getCachedShip(tier, isFlashing) {
+        var key = tier + '_' + (isFlashing ? 'flash' : 'normal');
+        if (renderCache[key]) return renderCache[key];
+
+        var canvas = document.createElement('canvas');
+        canvas.width = ship.width;
+        canvas.height = ship.height;
+        var context = canvas.getContext('2d');
+        context.imageSmoothingEnabled = false;
+
+        var scale = ship.width / shipGrid[0].length;
+        var edgeColor = getEdgeColor(tier);
+
+        for (var r = 0; r < shipGrid.length; r++) {
+            for (var c = 0; c < shipGrid[r].length; c++) {
+                if (shipGrid[r][c] > 0) {
+                    var px = Math.floor(c * scale);
+                    var py = Math.floor(r * scale);
+                    if (isFlashing) {
+                        context.fillStyle = '#FFFFFF';
+                    } else if (shipGrid[r][c] === 2) {
+                        context.fillStyle = edgeColor;
+                    } else {
+                        context.fillStyle = CONFIG.COLORS.shipBody;
+                    }
+                    context.fillRect(px, py, Math.ceil(scale + 1), Math.ceil(scale + 1));
+                }
+            }
+        }
+        
+        renderCache[key] = canvas;
+        return canvas;
+    }
+
     function init() {
         ship.x = window.innerWidth / 2;
         ship.y = window.innerHeight * 0.8;
@@ -305,22 +342,12 @@ var Player = (function() {
         ctx.fill();
         ctx.restore();
 
-        for (var r = 0; r < shipGrid.length; r++) {
-            for (var c = 0; c < shipGrid[r].length; c++) {
-                if (shipGrid[r][c] > 0) {
-                    var px = (c - (shipGrid[r].length - 1) / 2) * scale;
-                    var py = (r - (shipGrid.length - 1) / 2) * scale;
-                    if (ship.damageCooldown > 0 && ship.damageCooldown % 4 < 2) {
-                        ctx.fillStyle = '#FFFFFF';
-                    } else if (shipGrid[r][c] === 2) {
-                        ctx.fillStyle = edgeColor;
-                    } else {
-                        ctx.fillStyle = CONFIG.COLORS.shipBody;
-                    }
-                    ctx.fillRect(px, py, scale + 1, scale + 1);
-                }
-            }
-        }
+        var isFlashing = ship.damageCooldown > 0 && ship.damageCooldown % 4 < 2;
+        var shipSprite = getCachedShip(upgradeTier, isFlashing);
+        
+        // Draw the cached sprite, offset by half width/height to center it on 0,0
+        ctx.drawImage(shipSprite, -ship.width / 2, -ship.height / 2);
+        
         ctx.restore();
 
         // Invincibility flash
