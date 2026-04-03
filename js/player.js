@@ -26,7 +26,31 @@ var Player = (function() {
     var upgradeTier = 1;
     var bullets = [];
     var missiles = [];
+    var bulletPool = [];
+    var missilePool = [];
     var missileTimer = 0;
+
+    function getBullet() {
+        if (bulletPool.length > 0) return bulletPool.pop();
+        return { x: 0, y: 0, vx: 0, vy: 0, size: 0, color: '', damage: 1, unleash: false };
+    }
+
+    function returnBullet(b, index) {
+        bulletPool.push(b);
+        var last = bullets.pop();
+        if (index < bullets.length) bullets[index] = last;
+    }
+
+    function getMissile() {
+        if (missilePool.length > 0) return missilePool.pop();
+        return { x: 0, y: 0, vx: 0, vy: 0, angle: 0, size: 0, life: 0, color: '' };
+    }
+
+    function returnMissile(m, index) {
+        missilePool.push(m);
+        var last = missiles.pop();
+        if (index < missiles.length) missiles[index] = last;
+    }
 
     // Unleash mode
     var unleashActive = false;
@@ -171,7 +195,7 @@ var Player = (function() {
             b.x += b.vx * (dt * 60);
             b.y += b.vy * (dt * 60);
             if (b.y < -20 || b.x < -20 || b.x > window.innerWidth + 20) {
-                bullets.splice(i, 1);
+                returnBullet(b, i);
             }
         }
 
@@ -204,7 +228,7 @@ var Player = (function() {
             m.y += m.vy * (dt * 60);
             m.life -= dt * 60;
             if (m.life <= 0 || m.y < -30 || m.x < -30 || m.x > window.innerWidth + 30) {
-                missiles.splice(j, 1);
+                returnMissile(m, j);
             }
         }
     }
@@ -220,16 +244,16 @@ var Player = (function() {
             var spread = bc.spread * 0.15;
             for (var i = 0; i < Math.max(bc.count * 2, 5); i++) {
                 var angle = -Math.PI / 2 + (i - 2) * spread;
-                bullets.push({
-                    x: ship.x,
-                    y: ship.y - ship.height / 2,
-                    vx: Math.cos(angle) * baseSpeed * 1.2,
-                    vy: Math.sin(angle) * baseSpeed * 1.2,
-                    size: bulletSize * 1.5,
-                    color: color,
-                    damage: 2,
-                    unleash: true
-                });
+                var b = getBullet();
+                b.x = ship.x;
+                b.y = ship.y - ship.height / 2;
+                b.vx = Math.cos(angle) * baseSpeed * 1.2;
+                b.vy = Math.sin(angle) * baseSpeed * 1.2;
+                b.size = bulletSize * 1.5;
+                b.color = color;
+                b.damage = 2;
+                b.unleash = true;
+                bullets.push(b);
             }
         } else {
             var spread = bc.spread * 0.15;
@@ -244,42 +268,33 @@ var Player = (function() {
                 } else if (bc.count === 3) {
                     offsetX = (i === 0 ? -10 : i === 2 ? 10 : 0);
                 }
-                bullets.push({
-                    x: ship.x + offsetX,
-                    y: ship.y - ship.height / 2,
-                    vx: Math.cos(angle) * baseSpeed,
-                    vy: Math.sin(angle) * baseSpeed,
-                    size: bulletSize,
-                    color: color,
-                    damage: 1,
-                    unleash: false
-                });
+                var b = getBullet();
+                b.x = ship.x + offsetX;
+                b.y = ship.y - ship.height / 2;
+                b.vx = Math.cos(angle) * baseSpeed;
+                b.vy = Math.sin(angle) * baseSpeed;
+                b.size = bulletSize;
+                b.color = color;
+                b.damage = 1;
+                b.unleash = false;
+                bullets.push(b);
             }
         }
         AudioSystem.playLaser();
     }
 
     function spawnMissile() {
-        missiles.push({
-            x: ship.x - 12,
-            y: ship.y,
-            vx: 0,
-            vy: -2,
-            angle: -Math.PI / 2,
-            size: CONFIG.MISSILE.size,
-            life: 180,
-            color: CONFIG.COLORS.missile
-        });
-        missiles.push({
-            x: ship.x + 12,
-            y: ship.y,
-            vx: 0,
-            vy: -2,
-            angle: -Math.PI / 2,
-            size: CONFIG.MISSILE.size,
-            life: 180,
-            color: CONFIG.COLORS.missile
-        });
+        var m1 = getMissile();
+        m1.x = ship.x - 12; m1.y = ship.y; m1.vx = 0; m1.vy = -2;
+        m1.angle = -Math.PI / 2; m1.size = CONFIG.MISSILE.size;
+        m1.life = 180; m1.color = CONFIG.COLORS.missile;
+        missiles.push(m1);
+
+        var m2 = getMissile();
+        m2.x = ship.x + 12; m2.y = ship.y; m2.vx = 0; m2.vy = -2;
+        m2.angle = -Math.PI / 2; m2.size = CONFIG.MISSILE.size;
+        m2.life = 180; m2.color = CONFIG.COLORS.missile;
+        missiles.push(m2);
     }
 
     function draw(ctx) {
@@ -415,6 +430,18 @@ var Player = (function() {
         unleashEndTime = Date.now() + CONFIG.GAMEPLAY.unleashDuration;
         AudioSystem.startUnleashDrone();
     }
+
+    function removeBullet(i) {
+        returnBullet(bullets[i], i);
+    }
+
+    function removeMissile(i) {
+        returnMissile(missiles[i], i);
+    }
+        unleashActive = true;
+        unleashEndTime = Date.now() + CONFIG.GAMEPLAY.unleashDuration;
+        AudioSystem.startUnleashDrone();
+    }
     function setMousePos(x, y) { mouseX = x; mouseY = y; }
     function setMouseDown(val) { mouseDown = val; }
     function setHealth(h) { ship.health = h; }
@@ -452,6 +479,8 @@ var Player = (function() {
         getRadius: getRadius,
         getBullets: getBullets,
         getMissiles: getMissiles,
+        removeBullet: removeBullet,
+        removeMissile: removeMissile,
         activateUnleash: activateUnleash,
         setMousePos: setMousePos,
         setMouseDown: setMouseDown,

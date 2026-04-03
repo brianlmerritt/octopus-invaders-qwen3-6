@@ -9,6 +9,27 @@ var Enemies = (function() {
     var enemies = [];
     var enemyBullets = [];
     var powerups = [];
+    var enemyBulletPool = [];
+
+    function getEnemyBullet() {
+        if (enemyBulletPool.length > 0) return enemyBulletPool.pop();
+        return { x: 0, y: 0, vx: 0, vy: 0, size: 0, color: '' };
+    }
+
+    function returnEnemyBullet(b, index) {
+        enemyBulletPool.push(b);
+        var last = enemyBullets.pop();
+        if (index < enemyBullets.length) enemyBullets[index] = last;
+    }
+        if (enemyBulletPool.length > 0) return enemyBulletPool.pop();
+        return { x: 0, y: 0, vx: 0, vy: 0, size: 0, color: '' };
+    }
+
+    function returnEnemyBullet(b, index) {
+        enemyBulletPool.push(b);
+        var last = enemyBullets.pop();
+        if (index < enemyBullets.length) enemyBullets[index] = last;
+    }
     var waveTimer = 0;
     var level = 1;
     var enemiesKilled = 0;
@@ -321,7 +342,7 @@ var Enemies = (function() {
             b.y += b.vy * (dt * 60);
             if (b.y > window.innerHeight + 20 || b.y < -20 ||
                 b.x < -20 || b.x > window.innerWidth + 20) {
-                enemyBullets.splice(j, 1);
+                returnEnemyBullet(b, j);
             }
         }
 
@@ -339,27 +360,27 @@ var Enemies = (function() {
     function spawnEnemyBullet(x, y, speed) {
         // Angle toward player (simplified: toward center bottom)
         var angle = Math.atan2(10, (Math.random() - 0.5) * 4);
-        enemyBullets.push({
-            x: x,
-            y: y,
-            vx: Math.sin(angle) * speed,
-            vy: Math.abs(Math.cos(angle)) * speed,
-            size: 5,
-            color: '#FF6B6B'
-        });
+        var b = getEnemyBullet();
+        b.x = x;
+        b.y = y;
+        b.vx = Math.sin(angle) * speed;
+        b.vy = Math.abs(Math.cos(angle)) * speed;
+        b.size = 5;
+        b.color = '#FF6B6B';
+        enemyBullets.push(b);
     }
 
     function spawnBossInk(x, y, playerX, playerY) {
         var angle = Math.atan2(playerY - y, playerX - x);
         var speed = 3;
-        enemyBullets.push({
-            x: x,
-            y: y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            size: 7,
-            color: '#A855F7'
-        });
+        var b = getEnemyBullet();
+        b.x = x;
+        b.y = y;
+        b.vx = Math.cos(angle) * speed;
+        b.vy = Math.sin(angle) * speed;
+        b.size = 7;
+        b.color = '#A855F7';
+        enemyBullets.push(b);
     }
 
     function damageEnemy(enemy, damage) {
@@ -503,6 +524,10 @@ var Enemies = (function() {
         return level;
     }
 
+    function removeEnemyBullet(i) {
+        returnEnemyBullet(enemyBullets[i], i);
+    }
+
     return {
         init: function() { reset(); },
         spawnWave: spawnWave,
@@ -513,6 +538,7 @@ var Enemies = (function() {
         drawBossWarning: drawBossWarning,
         getBoss: getBoss,
         getEnemyBullets: getEnemyBullets,
+        removeEnemyBullet: removeEnemyBullet,
         getPowerups: getPowerups,
         getEnemiesKilled: getEnemiesKilled,
         getTotalKills: getTotalKills,

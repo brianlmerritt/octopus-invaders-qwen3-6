@@ -27,6 +27,19 @@
     var enemiesKilledThisLevel = 0;
     var enemiesForNextWave = 5;
 
+    var damageNumberPool = [];
+    
+    function getDamageNumber() {
+        if (damageNumberPool.length > 0) return damageNumberPool.pop();
+        return { x: 0, y: 0, text: '', color: '', startTime: 0 };
+    }
+
+    function returnDamageNumber(dn, index) {
+        damageNumberPool.push(dn);
+        var last = damageNumbers.pop();
+        if (index < damageNumbers.length) damageNumbers[index] = last;
+    }
+
     function init() {
         initCanvas();
         window.addEventListener('resize', function() {
@@ -221,7 +234,7 @@
             }
 
             if (bulletHit) {
-                bullets.splice(bi, 1);
+                Player.removeBullet(bi);
             }
         }
 
@@ -256,7 +269,7 @@
                         AudioSystem.playExplosion(enemy.size);
                         UI.updateScreenShake(5, 100);
                     }
-                    missiles.splice(mi, 1);
+                    Player.removeMissile(mi);
                     break;
                 }
             }
@@ -278,7 +291,7 @@
                         endGame();
                     }
                 }
-                enemyBullets.splice(ebi, 1);
+                Enemies.removeEnemyBullet(ebi);
             }
         }
 

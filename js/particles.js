@@ -6,24 +6,31 @@
 
 var ParticleSystem = (function() {
     var particles = [];
+    var pool = [];
+
+    function getParticle() {
+        if (pool.length > 0) {
+            return pool.pop();
+        }
+        return {
+            x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 0, size: 0, color: '#FFFFFF'
+        };
+    }
 
     function spawn(x, y, count, sizeRange, lifeRange, colors, speedRange) {
         for (var i = 0; i < count; i++) {
             var angle = Math.random() * Math.PI * 2;
             var speed = speedRange[0] + Math.random() * (speedRange[1] - speedRange[0]);
-            var life = lifeRange[0] + Math.random() * (lifeRange[1] - lifeRange[0]);
-            var size = sizeRange[0] + Math.random() * (sizeRange[1] - sizeRange[0]);
-            var color = colors[Math.floor(Math.random() * colors.length)];
-            particles.push({
-                x: x,
-                y: y,
-                vx: Math.cos(angle) * speed,
-                vy: Math.sin(angle) * speed,
-                life: life,
-                maxLife: life,
-                size: size,
-                color: color
-            });
+            var p = getParticle();
+            p.x = x;
+            p.y = y;
+            p.vx = Math.cos(angle) * speed;
+            p.vy = Math.sin(angle) * speed;
+            p.life = lifeRange[0] + Math.random() * (lifeRange[1] - lifeRange[0]);
+            p.maxLife = p.life;
+            p.size = sizeRange[0] + Math.random() * (sizeRange[1] - sizeRange[0]);
+            p.color = colors[Math.floor(Math.random() * colors.length)];
+            particles.push(p);
         }
     }
 
@@ -80,7 +87,12 @@ var ParticleSystem = (function() {
             p.y += p.vy;
             p.life -= dt;
             if (p.life <= 0) {
-                particles.splice(i, 1);
+                // Return to pool and remove from active via swap-with-last
+                pool.push(p);
+                var last = particles.pop();
+                if (i < particles.length) {
+                    particles[i] = last;
+                }
             }
         }
     }
