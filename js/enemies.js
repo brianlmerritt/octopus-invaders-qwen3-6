@@ -335,10 +335,11 @@ var Enemies = (function() {
                 e.y += e.speed * (dt * 60);
                 e.angle += e.angleSpeed * (dt * 60);
                 e.x = e.baseX + Math.sin(e.angle) * e.amplitude;
-                // Medium octopi shoot backwards
-                if (e.type === 'medium') {
+                // Shooting logic
+                if (e.type === 'medium' || e.type === 'small') {
                     e.shootTimer += dt * 60;
-                    if (e.shootTimer > 90 - level * 2) {
+                    var threshold = e.type === 'medium' ? 60 : 180; // 60 frames = 1s, 180 frames = 3s
+                    if (e.shootTimer > threshold) {
                         e.shootTimer = 0;
                         spawnEnemyBullet(e.x, e.y + e.size / 2, 3);
                     }
@@ -377,13 +378,13 @@ var Enemies = (function() {
     }
 
     function spawnEnemyBullet(x, y, speed) {
-        // Angle toward player (simplified: toward center bottom)
+        // Angle downward (y is positive down)
         var angle = Math.atan2(10, (Math.random() - 0.5) * 4);
         var b = getEnemyBullet();
         b.x = x;
         b.y = y;
-        b.vx = Math.sin(angle) * speed;
-        b.vy = Math.abs(Math.cos(angle)) * speed;
+        b.vx = Math.cos(angle) * speed;
+        b.vy = Math.sin(angle) * speed;
         b.size = 5;
         b.color = '#FF6B6B';
         enemyBullets.push(b);
