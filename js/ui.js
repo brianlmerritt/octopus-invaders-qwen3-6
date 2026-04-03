@@ -270,10 +270,8 @@ var UI = (function() {
             var dn = damageNumbers[i];
             var elapsed = Date.now() - dn.startTime;
             var progress = elapsed / CONFIG.GAMEPLAY.damageNumberDuration;
-            if (progress >= 1) {
-                damageNumbers.splice(i, 1);
-                continue;
-            }
+            if (progress >= 1) continue; // Skip rendering, will be removed in game update
+
             var alpha = 1 - progress;
             var rise = progress * CONFIG.GAMEPLAY.damageNumberRise;
             ctx.save();

@@ -438,10 +438,7 @@ var Player = (function() {
     function removeMissile(i) {
         returnMissile(missiles[i], i);
     }
-        unleashActive = true;
-        unleashEndTime = Date.now() + CONFIG.GAMEPLAY.unleashDuration;
-        AudioSystem.startUnleashDrone();
-    }
+    
     function setMousePos(x, y) { mouseX = x; mouseY = y; }
     function setMouseDown(val) { mouseDown = val; }
     function setHealth(h) { ship.health = h; }

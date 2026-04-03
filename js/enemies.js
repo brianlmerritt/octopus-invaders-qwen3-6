@@ -9,18 +9,39 @@ var Enemies = (function() {
     var enemies = [];
     var enemyBullets = [];
     var powerups = [];
+    
+    var enemyPool = [];
     var enemyBulletPool = [];
+    var powerupPool = [];
+
+    function getPowerup() {
+        if (powerupPool.length > 0) return powerupPool.pop();
+        return { x: 0, y: 0, size: 0, glowTimer: 0, type: '' };
+    }
+
+    function returnPowerup(p, index) {
+        powerupPool.push(p);
+        var last = powerups.pop();
+        if (index < powerups.length) powerups[index] = last;
+    }
+
+    function getEnemy() {
+        if (enemyPool.length > 0) return enemyPool.pop();
+        return {
+            type: '', x: 0, y: 0, size: 0, health: 0, maxHealth: 0, speed: 0,
+            color: '', hitFlash: 0, shootTimer: 0, angle: 0, angleSpeed: 0,
+            amplitude: 0, baseX: 0, alive: false, split: false,
+            phase: 1, tentacleAngle: 0, attackTimer: 0
+        };
+    }
+
+    function returnEnemy(e, index) {
+        enemyPool.push(e);
+        var last = enemies.pop();
+        if (index < enemies.length) enemies[index] = last;
+    }
 
     function getEnemyBullet() {
-        if (enemyBulletPool.length > 0) return enemyBulletPool.pop();
-        return { x: 0, y: 0, vx: 0, vy: 0, size: 0, color: '' };
-    }
-
-    function returnEnemyBullet(b, index) {
-        enemyBulletPool.push(b);
-        var last = enemyBullets.pop();
-        if (index < enemyBullets.length) enemyBullets[index] = last;
-    }
         if (enemyBulletPool.length > 0) return enemyBulletPool.pop();
         return { x: 0, y: 0, vx: 0, vy: 0, size: 0, color: '' };
     }
@@ -215,29 +236,27 @@ var Enemies = (function() {
         var template = CONFIG.ENEMIES[type];
         var size = getSizeForType(type);
         var health = type === 'boss' ? CONFIG.ENEMIES.boss.health + level * 5 : template.health;
-        enemies.push({
-            type: type,
-            x: x || (50 + Math.random() * (window.innerWidth - 100)),
-            y: y || -size,
-            size: size,
-            health: health,
-            maxHealth: health,
-            speed: template.speed + level * 0.1,
-            color: template.color,
-            hitFlash: 0,
-            shootTimer: 0,
-            angle: 0,     // for sine wave motion
-            angleSpeed: 0.02 + Math.random() * 0.02,
-            amplitude: 60 + Math.random() * 40,
-            baseX: 0,
-            alive: true,
-            split: type === 'medium',
-            // Boss-specific
-            phase: 1,
-            tentacleAngle: 0,
-            attackTimer: 0
-        });
-        enemies[enemies.length - 1].baseX = enemies[enemies.length - 1].x;
+        var e = getEnemy();
+        e.type = type;
+        e.x = x || (50 + Math.random() * (window.innerWidth - 100));
+        e.y = y || -size;
+        e.size = size;
+        e.health = health;
+        e.maxHealth = health;
+        e.speed = template.speed + level * 0.1;
+        e.color = template.color;
+        e.hitFlash = 0;
+        e.shootTimer = 0;
+        e.angle = 0;
+        e.angleSpeed = 0.02 + Math.random() * 0.02;
+        e.amplitude = 60 + Math.random() * 40;
+        e.baseX = e.x;
+        e.alive = true;
+        e.split = type === 'medium';
+        e.phase = 1;
+        e.tentacleAngle = 0;
+        e.attackTimer = 0;
+        enemies.push(e);
     }
 
     function spawnWave() {
@@ -294,7 +313,7 @@ var Enemies = (function() {
 
         for (var i = enemies.length - 1; i >= 0; i--) {
             var e = enemies[i];
-            if (!e.alive) { enemies.splice(i, 1); continue; }
+            if (!e.alive) { returnEnemy(e, i); continue; }
 
             // Movement
             if (e.type === 'boss') {
@@ -330,8 +349,8 @@ var Enemies = (function() {
 
             // Remove if off screen bottom
             if (e.y > window.innerHeight + 200) {
-                enemies.splice(i, 1);
                 if (e.type === 'boss') isBossActive = false;
+                returnEnemy(e, i);
             }
         }
 
@@ -352,7 +371,7 @@ var Enemies = (function() {
             p.y += 1.5 * (dt * 60);
             p.glowTimer += 0.1 * (dt * 60);
             if (p.y > window.innerHeight + 50) {
-                powerups.splice(k, 1);
+                returnPowerup(p, k);
             }
         }
     }
@@ -401,36 +420,35 @@ var Enemies = (function() {
         // Drop powerup from medium/boss
         if (enemy.type === 'medium' || enemy.type === 'boss') {
             if (Math.random() < (enemy.type === 'boss' ? 1 : 0.3)) {
-                powerups.push({
-                    x: enemy.x,
-                    y: enemy.y,
-                    size: 16,
-                    glowTimer: 0,
-                    type: 'unleash'
-                });
+                var pu = getPowerup();
+                pu.x = enemy.x;
+                pu.y = enemy.y;
+                pu.size = 16;
+                pu.glowTimer = 0;
+                pu.type = 'unleash';
+                powerups.push(pu);
             }
         }
         // Medium splits into 2 babies
         if (enemy.split) {
             for (var i = 0; i < 2; i++) {
-                var baby = {
-                    type: 'baby',
-                    x: enemy.x + (i === 0 ? -20 : 20),
-                    y: enemy.y,
-                    size: CONFIG.SIZES.baby,
-                    health: CONFIG.ENEMIES.baby.health,
-                    maxHealth: CONFIG.ENEMIES.baby.health,
-                    speed: CONFIG.ENEMIES.baby.speed,
-                    color: CONFIG.ENEMIES.baby.color,
-                    hitFlash: 0,
-                    shootTimer: 0,
-                    angle: i * Math.PI,
-                    angleSpeed: 0.05,
-                    amplitude: 30,
-                    baseX: enemy.x + (i === 0 ? -20 : 20),
-                    alive: true,
-                    split: false
-                };
+                var baby = getEnemy();
+                baby.type = 'baby';
+                baby.x = enemy.x + (i === 0 ? -20 : 20);
+                baby.y = enemy.y;
+                baby.size = CONFIG.SIZES.baby;
+                baby.health = CONFIG.ENEMIES.baby.health;
+                baby.maxHealth = CONFIG.ENEMIES.baby.health;
+                baby.speed = CONFIG.ENEMIES.baby.speed;
+                baby.color = CONFIG.ENEMIES.baby.color;
+                baby.hitFlash = 0;
+                baby.shootTimer = 0;
+                baby.angle = i * Math.PI;
+                baby.angleSpeed = 0.05;
+                baby.amplitude = 30;
+                baby.baseX = baby.x;
+                baby.alive = true;
+                baby.split = false;
                 enemies.push(baby);
             }
         }
@@ -528,6 +546,10 @@ var Enemies = (function() {
         returnEnemyBullet(enemyBullets[i], i);
     }
 
+    function removePowerup(i) {
+        returnPowerup(powerups[i], i);
+    }
+
     return {
         init: function() { reset(); },
         spawnWave: spawnWave,
@@ -540,6 +562,7 @@ var Enemies = (function() {
         getEnemyBullets: getEnemyBullets,
         removeEnemyBullet: removeEnemyBullet,
         getPowerups: getPowerups,
+        removePowerup: removePowerup,
         getEnemiesKilled: getEnemiesKilled,
         getTotalKills: getTotalKills,
         getEnemiesList: getEnemiesList,

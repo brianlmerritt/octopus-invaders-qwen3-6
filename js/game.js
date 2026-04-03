@@ -176,13 +176,13 @@
                     var damage = Player.hitEnemy(bullet, enemy);
                     var killed = Enemies.damageEnemy(enemy, damage);
 
-                    damageNumbers.push({
-                        x: enemy.x + (Math.random() - 0.5) * 20,
-                        y: enemy.y,
-                        text: '-' + damage,
-                        color: bullet.unleash ? '#FFFFFF' : '#FFD700',
-                        startTime: Date.now()
-                    });
+                    var dn = getDamageNumber();
+                    dn.x = enemy.x + (Math.random() - 0.5) * 20;
+                    dn.y = enemy.y;
+                    dn.text = '-' + damage;
+                    dn.color = bullet.unleash ? '#FFFFFF' : '#FFD700';
+                    dn.startTime = Date.now();
+                    damageNumbers.push(dn);
 
                     AudioSystem.playHit();
 
@@ -251,11 +251,15 @@
                 if (dx * dx + dy * dy < (missile.size + enemyRadius) * (missile.size + enemyRadius)) {
                     var damage = 3;
                     var killed = Enemies.damageEnemy(enemy, damage);
-                    damageNumbers.push({
-                        x: enemy.x, y: enemy.y,
-                        text: '-' + damage, color: '#FF6B6B',
-                        startTime: Date.now()
-                    });
+                    
+                    var dn = getDamageNumber();
+                    dn.x = enemy.x;
+                    dn.y = enemy.y;
+                    dn.text = '-' + damage;
+                    dn.color = '#FF6B6B';
+                    dn.startTime = Date.now();
+                    damageNumbers.push(dn);
+                    
                     AudioSystem.playHit();
                     ParticleSystem.spawnHitSparks(missile.x, missile.y);
                     if (killed) {
@@ -327,7 +331,15 @@
                 Player.activateUnleash();
                 AudioSystem.playPowerup();
                 ParticleSystem.spawnPowerupGlow(p.x, p.y);
-                powerups.splice(pi, 1);
+                Enemies.removePowerup(pi);
+            }
+        }
+
+        // Ensure damageNumbers are cleaned up in update
+        for (var di = damageNumbers.length - 1; di >= 0; di--) {
+            var dn = damageNumbers[di];
+            if (Date.now() - dn.startTime >= CONFIG.GAMEPLAY.damageNumberDuration) {
+                returnDamageNumber(dn, di);
             }
         }
 
